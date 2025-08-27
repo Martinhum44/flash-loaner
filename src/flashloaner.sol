@@ -38,7 +38,7 @@ contract FlashLoaner {
         _;
     }
 
-    function borrowToken(address token, uint amount) external reentrancyGuard {
+    function borrowToken(address token, uint amount) public reentrancyGuard {
         if(IERC20(token).balanceOf(address(this)) < amount) revert FlashLoaner__NotEnoughLiquidity();
         uint fee = (amount*FEE_PERCENT)/100;
         uint initial_balance = IERC20(token).balanceOf(address(this));
@@ -47,6 +47,10 @@ contract FlashLoaner {
         IERC20(token).transferFrom(msg.sender, address(this), amount + fee);
         if(IERC20(token).balanceOf(address(this)) != initial_balance + fee) revert FlashLoaner__LoanNotRepayed(IERC20(token).balanceOf(address(this)), initial_balance + fee);
         amountRecolectedWithFees[token] += fee;
+    }
+
+    function borrowTokenAndExpectHighBalance(address token, uint amount) external reentrancyGuard {
+        borrowToken(token, amount);
     }
 
     function withdrawToken(address token, uint amount) external onlyOwner {
